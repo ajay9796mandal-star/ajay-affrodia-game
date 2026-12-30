@@ -1,63 +1,51 @@
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
-const crypto = require("crypto");
-
+const path = require("path");
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
-app.use(express.static("public"));
-app.get("/health", (_, res) => res.json({ ok: true, game: "Our Little Universe" }));
+const io = new Server(server, { cors: { origin: "*" } });
+const PORT = process.env.PORT || 10000;
+app.use(express.static(path.join(__dirname, "public")));
+app.get("/health", (_, res) => res.json({ ok: true, game: "Our Little Universe: The First Realm" }));
 
 const rooms = new Map();
-const randomCode = () => crypto.randomBytes(3).toString("hex").toUpperCase();
-
+function code() { return Math.random().toString(36).slice(2, 8).toUpperCase(); }
 io.on("connection", socket => {
-  socket.on("joinRoom", ({ code, name }) => {
-    code = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-    name = String(name || "Player").trim().slice(0, 18) || "Player";
-    if (!code) {
-      do { code = randomCode(); } while (rooms.has(code));
-    }
-    let room = rooms.get(code);
-    if (!room) {
-      room = { players: new Map(), createdAt: Date.now() };
-      rooms.set(code, room);
-    }
-    if (room.players.size >= 2 && !room.players.has(socket.id)) {
-      socket.emit("joinError", "This room already has two players.");
-      return;
-    }
-    const color = room.players.size === 0 ? "#61d6ff" : "#ff83c5";
-    const player = { id: socket.id, name, x: room.players.size === 0 ? -2 : 2, z: 0, color };
-    room.players.set(socket.id, player);
-    socket.join(code);
-    socket.data.room = code;
-    socket.emit("joined", { code, you: player, players: [...room.players.values()] });
-    socket.to(code).emit("playerJoined", player);
-    io.to(code).emit("roomState", [...room.players.values()]);
+  socket.on("join", ({ name, room }) => {
+    name = String(name || "Explorer").slice(0, 18);
+    room = String(room || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+    if (!room) { do { room = code(); } while (rooms.has(room)); }
+    let state = rooms.get(room);
+    if (!state) { state = { players: new Map(), crystals: new Set(), startedAt: Date.now() }; rooms.set(room, state); }
+    if (state.players.size >= 2) { socket.emit("room-error", "This realm already has two explorers."); return; }
+    socket.join(room); socket.data.room = room;
+    const player = { id: socket.id, name, x: state.players.size ? 4 : -4, z: 5, yaw: 0, color: state.players.size ? "#d5a6ff" : "#6fd9ff" };
+    state.players.set(socket.id, player);
+    socket.emit("joined", { room, player, players: [...state.players.values()], crystals: [...state.crystals] });
+    socket.to(room).emit("player-joined", player);
+    io.to(room).emit("roster", [...state.players.values()]);
   });
-
   socket.on("move", data => {
-    const code = socket.data.room;
-    const room = rooms.get(code);
-    if (!room || !room.players.has(socket.id)) return;
-    const p = room.players.get(socket.id);
-    p.x = Math.max(-18, Math.min(18, Number(data.x) || 0));
-    p.z = Math.max(-18, Math.min(18, Number(data.z) || 0));
-    socket.to(code).emit("playerMoved", { id: socket.id, x: p.x, z: p.z });
+    const room = socket.data.room, state = rooms.get(room), p = state?.players.get(socket.id);
+    if (!p || !data) return;
+    p.x = Math.max(-85, Math.min(85, Number(data.x) || 0));
+    p.z = Math.max(-85, Math.min(85, Number(data.z) || 0));
+    p.yaw = Number(data.yaw) || 0;
+    socket.to(room).emit("player-moved", p);
   });
-
+  socket.on("crystal", id => {
+    const room = socket.data.room, state = rooms.get(room);
+    if (!state || typeof id !== "string") return;
+    if (!state.crystals.has(id)) { state.crystals.add(id); io.to(room).emit("crystal-found", id); }
+  });
   socket.on("disconnect", () => {
-    const code = socket.data.room;
-    const room = rooms.get(code);
-    if (!room) return;
-    room.players.delete(socket.id);
-    io.to(code).emit("playerLeft", socket.id);
-    io.to(code).emit("roomState", [...room.players.values()]);
-    if (room.players.size === 0) rooms.delete(code);
+    const room = socket.data.room, state = rooms.get(room);
+    if (!state) return;
+    state.players.delete(socket.id);
+    io.to(room).emit("player-left", socket.id);
+    io.to(room).emit("roster", [...state.players.values()]);
+    if (!state.players.size) rooms.delete(room);
   });
 });
-
-const port = process.env.PORT || 3000;
-server.listen(port, "0.0.0.0", () => console.log(`Our Little Universe listening on ${port}`));
+server.listen(PORT, "0.0.0.0", () => console.log(`Our Little Universe listening on ${PORT}`));
