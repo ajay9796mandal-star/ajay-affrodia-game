@@ -1,14 +1,11 @@
 {
   "name": "our-little-universe",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "Cinematic co-op fantasy adventure for Ajay and Affrodia",
+  "description": "A mobile-friendly online co-op romantic 3D adventure for Ajay and Affrodia",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
-  },
-  "engines": {
-    "node": ">=18"
   },
   "dependencies": {
     "express": "^4.21.2",
