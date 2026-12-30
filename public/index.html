@@ -1,99 +1,57 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#090d20">
-<title>Our Little Universe — Ajay & Affrodia</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#090d19"><title>Our Little Universe — The First Realm</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080c1b;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
-#game{position:fixed;inset:0}canvas{display:block}
-.panel{position:fixed;z-index:3;background:rgba(8,13,32,.78);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px);border-radius:18px;box-shadow:0 10px 35px #0005}
-#top{top:12px;left:12px;right:12px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.brand{font-weight:800;letter-spacing:.04em;font-size:14px}.sub{font-size:11px;color:#b9c7e9;margin-top:2px}
-#status{font-size:11px;color:#9fe8ff;text-align:right}
-#intro{z-index:8;position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:linear-gradient(145deg,#090d20ed,#1b1641e8)}
-.box{width:min(430px,100%);padding:24px;text-align:center;border-radius:24px;background:#10172deF;border:1px solid #ffffff24;box-shadow:0 25px 90px #0009}
-h1{font-size:27px;line-height:1.12;margin:4px 0 8px}.pink{color:#ff9dce}.muted{color:#b8c5df;font-size:13px;line-height:1.5}
-input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #ffffff28;background:#080e21;color:#fff;font-size:16px;margin:7px 0;outline:none}
-button{border:0;border-radius:12px;padding:12px 16px;background:linear-gradient(100deg,#59c9ef,#a48bff);color:#071024;font-weight:800;font-size:14px}
-button.secondary{background:#26314f;color:#fff;border:1px solid #ffffff22}
-.actions{display:flex;gap:8px;margin-top:10px}.actions button{flex:1}
-#quest{left:12px;top:82px;padding:10px 13px;max-width:220px;font-size:12px}
-#quest b{display:block;color:#ffe5a5;margin-bottom:3px}
-#room{right:12px;top:82px;padding:9px 12px;font-size:12px}
-#hint{left:50%;transform:translateX(-50%);bottom:16px;padding:8px 12px;font-size:11px;color:#d7e2ff;white-space:nowrap}
-#joystick{position:fixed;z-index:4;left:20px;bottom:36px;width:116px;height:116px;border-radius:50%;background:#d8e8ff20;border:1px solid #ffffff45;display:block;touch-action:none}
-#stick{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:#bdeeffaa;border:1px solid #fff8;box-shadow:0 4px 18px #65d8ff55}
-#tapNote{position:fixed;right:18px;bottom:42px;z-index:3;text-align:center;font-size:11px;color:#dce8ff;background:#10172d99;padding:9px 12px;border-radius:12px}
-#toast{position:fixed;z-index:9;top:25%;left:50%;transform:translate(-50%,-50%);background:#10172dee;border:1px solid #ffffff33;padding:12px 18px;border-radius:14px;display:none;text-align:center}
-@media(min-width:700px){#joystick{display:block}#tapNote{bottom:26px}}
-</style>
-</head>
-<body>
-<div id="game"></div>
-<div id="top" class="panel"><div><div class="brand">✦ OUR LITTLE UNIVERSE</div><div class="sub">AJAY <span class="pink">♥</span> AFFRODIA · CO-OP ADVENTURE</div></div><div id="status">Not connected</div></div>
-<div id="quest" class="panel"><b>MISSION 01 · FIND THE STAR</b>Explore the island together and touch the glowing star.</div>
-<div id="room" class="panel">ROOM: —</div>
-<div id="hint" class="panel">Move with joystick or tap a destination</div>
-<div id="joystick"><div id="stick"></div></div>
-<div id="tapNote">TAP THE WORLD<br>TO WALK THERE</div>
-<div id="toast"></div>
-<div id="intro"><div class="box">
-<div style="font-size:34px">🌙✨</div><h1>Our Little <span class="pink">Universe</span></h1>
-<p class="muted">Two explorers. One little world. Find each other, explore the island and discover your first hidden star.</p>
-<input id="name" maxlength="18" placeholder="Your name (Ajay or Affrodia)" autocomplete="nickname">
-<input id="code" maxlength="8" placeholder="Room code (leave blank to create)">
-<div class="actions"><button id="play">ENTER WORLD</button></div>
-<p class="muted" style="margin:13px 0 0">One player creates a room and shares the code. The other enters the same code.</p>
-</div></div>
-<script src="/socket.io/socket.io.js"></script>
-<script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-const root=document.querySelector("#game"), statusEl=document.querySelector("#status"), roomEl=document.querySelector("#room");
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x090f29);scene.fog=new THREE.Fog(0x090f29,22,62);
-const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);camera.position.set(0,11,15);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xb8d9ff,0x29304d,2));
-const moon=new THREE.DirectionalLight(0xffd9ef,2.2);moon.position.set(-5,12,6);moon.castShadow=true;scene.add(moon);
-const mat=(c,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
-const ground=new THREE.Mesh(new THREE.CircleGeometry(22,96),mat(0x183c4a));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const island=new THREE.Mesh(new THREE.CylinderGeometry(21,18,2.5,64),mat(0x172a49));island.position.y=-1.35;scene.add(island);
-const water=new THREE.Mesh(new THREE.CircleGeometry(28,96),new THREE.MeshStandardMaterial({color:0x102b56,metalness:.25,roughness:.3}));water.rotation.x=-Math.PI/2;water.position.y=-2.8;scene.add(water);
-const starMat=new THREE.MeshStandardMaterial({color:0xffdf79,emissive:0xffa51f,emissiveIntensity:2,metalness:.2,roughness:.3});
-const star=new THREE.Mesh(new THREE.OctahedronGeometry(.8,1),starMat);star.position.set(0,1.5,-7);scene.add(star);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(1.35,.055,10,48),new THREE.MeshBasicMaterial({color:0xffd878}));ring.position.copy(star.position);ring.rotation.x=Math.PI/2;scene.add(ring);
-function tree(x,z,s=1){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,1.5,8),mat(0x76513e));trunk.position.y=.7;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.SphereGeometry(.75-i*.09,12,10),mat(i%2?0x247b70:0x2c9b82));crown.position.set((i-1)*.27,1.65+i*.3,0);g.add(crown)}g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g)}
-for(const p of [[-8,-5,1.2],[-10,3,1],[-6,8,.9],[8,-4,1.2],[10,4,1],[6,9,.9],[0,11,1]])tree(...p);
-function rock(x,z,s){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat(0x52647a));r.position.set(x,s*.55,z);r.rotation.set(.2,.7,.4);scene.add(r)}
-[[-4,-10,.7],[4,-11,.9],[-13,-1,.8],[13,-1,.7],[-11,9,.6],[12,9,.8]].forEach(p=>rock(...p));
-for(let i=0;i<65;i++){const a=Math.random()*Math.PI*2,r=3+Math.random()*16;const m=new THREE.Mesh(new THREE.SphereGeometry(.045+Math.random()*.04,6,6),new THREE.MeshBasicMaterial({color:i%2?0x7beaff:0xffb7df}));m.position.set(Math.cos(a)*r,.35+Math.random()*3,Math.sin(a)*r);scene.add(m)}
-function makeAvatar(color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.75,4,8),mat(color,.45));body.position.y=.85;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),mat(0xffd4bd));head.position.y=1.65;g.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,10,0,Math.PI*2,0,Math.PI*.55),mat(0x30223b));hair.position.y=1.77;g.add(hair);const glow=new THREE.PointLight(color,1.2,4);glow.position.y=1.3;g.add(glow);return g}
-const socket=io();let myId=null,myAvatar=null,players=new Map(),target=null,joy={x:0,y:0},joined=false,starFound=false;
-function addPlayer(p){if(p.id===myId){if(!myAvatar){myAvatar=makeAvatar(p.color);scene.add(myAvatar)}myAvatar.position.set(p.x,0,p.z);return}let obj=players.get(p.id);if(!obj){obj=makeAvatar(p.color);scene.add(obj);players.set(p.id,obj)}obj.position.set(p.x,0,p.z)}
-socket.on("connect",()=>{if(joined)statusEl.textContent="Reconnecting…"});
-socket.on("joined",d=>{myId=d.you.id;roomEl.textContent="ROOM: "+d.code;d.players.forEach(addPlayer);document.querySelector("#intro").style.display="none";statusEl.textContent=d.players.length===2?"Both explorers online":"Waiting for Affrodia…";joined=true});
-socket.on("joinError",m=>{toast(m);});
-socket.on("roomState",ps=>{statusEl.textContent=ps.length===2?"♥ Both explorers online":"Waiting for the other explorer…";ps.forEach(addPlayer)});
-socket.on("playerJoined",p=>{addPlayer(p);toast(p.name+" joined your universe! ♥")});
-socket.on("playerMoved",p=>{const obj=players.get(p.id);if(obj){obj.userData.dest=new THREE.Vector3(p.x,0,p.z)}});
-socket.on("playerLeft",id=>{const obj=players.get(id);if(obj)scene.remove(obj);players.delete(id);statusEl.textContent="Your partner disconnected"});
-function toast(t){const el=document.querySelector("#toast");el.textContent=t;el.style.display="block";setTimeout(()=>el.style.display="none",2400)}
-document.querySelector("#play").onclick=()=>{const name=document.querySelector("#name").value.trim()||"Explorer";const code=document.querySelector("#code").value.trim();socket.emit("joinRoom",{name,code})};
-function moveTo(x,z){target=new THREE.Vector3(Math.max(-18,Math.min(18,x)),0,Math.max(-18,Math.min(18,z)))}
-renderer.domElement.addEventListener("pointerdown",e=>{if(!joined)return;const rect=renderer.domElement.getBoundingClientRect();const mouse=new THREE.Vector2((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);const ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const hit=ray.intersectObject(ground);if(hit.length)moveTo(hit[0].point.x,hit[0].point.z)});
-const pad=document.querySelector("#joystick"),stick=document.querySelector("#stick");let active=false;
-function joyMove(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=38;if(len>max){dx=dx/len*max;dy=dy/len*max}joy.x=dx/max;joy.y=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
-pad.addEventListener("pointerdown",e=>{active=true;pad.setPointerCapture(e.pointerId);joyMove(e)});pad.addEventListener("pointermove",e=>{if(active)joyMove(e)});function joyEnd(){active=false;joy.x=joy.y=0;stick.style.transform=""}pad.addEventListener("pointerup",joyEnd);pad.addEventListener("pointercancel",joyEnd);
-let lastEmit=0;const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=performance.now()*.001;star.rotation.y+=dt;star.position.y=1.5+Math.sin(t*2)*.18;ring.rotation.z+=dt*.5;
-if(myAvatar){let dx=joy.x,dz=joy.y;if(Math.abs(dx)+Math.abs(dz)>.05){target=null;myAvatar.position.x+=dx*dt*5;myAvatar.position.z+=dz*dt*5}else if(target){const v=target.clone().sub(myAvatar.position);if(v.length()>.12){v.normalize();myAvatar.position.addScaledVector(v,dt*4)}else target=null}
-myAvatar.position.x=THREE.MathUtils.clamp(myAvatar.position.x,-18,18);myAvatar.position.z=THREE.MathUtils.clamp(myAvatar.position.z,-18,18);
-if(performance.now()-lastEmit>80){socket.emit("move",{x:myAvatar.position.x,z:myAvatar.position.z});lastEmit=performance.now()}
-if(!starFound&&myAvatar.position.distanceTo(star.position)<2){starFound=true;document.querySelector("#quest").innerHTML="<b>STAR FOUND ✨</b>You found the first star! Wait for your partner and explore together.";toast("First star discovered! ✨")}
-camera.position.lerp(new THREE.Vector3(myAvatar.position.x,10.5,myAvatar.position.z+13),.04);camera.lookAt(myAvatar.position.x,.4,myAvatar.position.z-1)}
-players.forEach(obj=>{if(obj.userData.dest){obj.position.lerp(obj.userData.dest,.18);if(obj.position.distanceTo(obj.userData.dest)<.08)delete obj.userData.dest}});
-renderer.render(scene,camera)}
-animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script>
-</body></html>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d18;color:#fff;font-family:Inter,system-ui,sans-serif}canvas{display:block}
+#gate{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#25415c 0%,#101a2a 42%,#070a12 100%);padding:20px}
+.panel{width:min(440px,100%);padding:28px;border:1px solid #9bc9e944;border-radius:24px;background:#0b1422dd;box-shadow:0 24px 90px #0009;backdrop-filter:blur(16px)}
+.eyebrow{letter-spacing:4px;color:#9edaff;font-size:10px;font-weight:800}.panel h1{font-family:Georgia,serif;font-size:36px;line-height:1.05;margin:12px 0}.panel p{color:#b8c7d7;line-height:1.5;font-size:13px}
+input{width:100%;padding:14px;margin:7px 0;border:1px solid #5b7890;border-radius:11px;background:#101f30;color:white;font-size:16px;outline:none}
+button{border:0;border-radius:11px;padding:14px 18px;background:linear-gradient(110deg,#67c9ed,#9b8af8);color:#07111d;font-weight:900;font-size:14px;cursor:pointer;width:100%;margin-top:8px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}.top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.glass{background:#07111dcc;border:1px solid #b4dfff44;border-radius:13px;padding:10px 13px;backdrop-filter:blur(10px);font-size:11px;color:#d8e8f6}.brand{font-family:Georgia,serif;font-size:16px;color:#fff}.quest{max-width:230px;text-align:right}.quest b{color:#9ce2ff}.bottom{position:absolute;bottom:18px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:end}.hint{max-width:220px}.joy{pointer-events:auto;width:116px;height:116px;border-radius:50%;border:1px solid #c5e9ff66;background:#c7e8ff18;position:relative;touch-action:none}.nub{position:absolute;width:46px;height:46px;left:34px;top:34px;border-radius:50%;background:#a5ddff99;border:1px solid #e2f7ff}.actions{pointer-events:auto;display:flex;gap:8px;align-items:end}.action{width:62px;height:62px;border-radius:50%;padding:0;background:#152d42dd;color:#dff5ff;border:1px solid #b5eaff77;font-size:11px}.action b{display:block;font-size:20px}.toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#07111de8;border:1px solid #b4dfff66;border-radius:14px;padding:12px 18px;color:#e6f8ff;opacity:0;transition:opacity .3s;text-align:center;max-width:85vw}.toast.show{opacity:1}
+@media(min-width:800px){.joy{width:130px;height:130px}.nub{left:41px;top:41px}.panel h1{font-size:42px}}
+</style></head><body>
+<div id="gate"><div class="panel"><div class="eyebrow">A CO-OP ADVENTURE • TWO SOULS • ONE REALM</div><h1>Our Little<br>Universe</h1><p>Beyond the edge of the known world, an ancient realm is waking. Find the fallen star-shards together and relight the Beacon of Dawn.</p><input id="name" maxlength="18" placeholder="Your explorer name" value="Ajay"><input id="room" maxlength="6" placeholder="Room code (leave blank to create)"><button id="enter">ENTER THE FIRST REALM</button><p style="font-size:11px">Invite one other explorer with your room code. Best experienced in landscape.</p></div></div>
+<div id="hud" style="display:none"><div class="top"><div class="glass"><div class="brand">OUR LITTLE UNIVERSE</div><div id="roomLabel">REALM —</div></div><div class="glass quest"><b>THE BEACON OF DAWN</b><div id="progress">Star-shards found: 0 / 5</div><div id="players">Waiting for your companion…</div></div></div><div class="toast" id="toast"></div><div class="bottom"><div class="glass hint">Explore the ruins. Collect the five star-shards. Stay together.</div><div class="joy" id="joy"><div class="nub" id="nub"></div></div><div class="actions"><button class="action" id="jump"><b>↑</b>JUMP</button><button class="action" id="interact"><b>✧</b>USE</button></div></div></div>
+<script src="/socket.io/socket.io.js"></script><script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const socket=io(); let scene,camera,renderer,clock,me,remote={},keys={},joined=false,roomCode='',yaw=0,move={x:0,y:0},jumpV=0,groundY=0,shards=[],found=new Set(),nearShard=null;
+const gate=document.querySelector('#gate'),hud=document.querySelector('#hud'),toastEl=document.querySelector('#toast');
+function toast(t){toastEl.textContent=t;toastEl.classList.add('show');setTimeout(()=>toastEl.classList.remove('show'),2600)}
+document.querySelector('#enter').onclick=()=>{socket.emit('join',{name:document.querySelector('#name').value||'Explorer',room:document.querySelector('#room').value});};
+socket.on('room-error',t=>toast(t));
+socket.on('joined',d=>{joined=true;roomCode=d.room;gate.style.display='none';hud.style.display='block';document.querySelector('#roomLabel').textContent='REALM '+roomCode;d.players.forEach(p=>{if(p.id!==socket.id)makeRemote(p)});d.crystals.forEach(id=>found.add(id));updateProgress();init();});
+socket.on('player-joined',p=>{makeRemote(p);toast(p.name+' entered the realm.');});
+socket.on('player-moved',p=>{if(remote[p.id]){remote[p.id].position.set(p.x,0,p.z);remote[p.id].rotation.y=p.yaw;}});
+socket.on('player-left',id=>{if(remote[id]){scene.remove(remote[id]);delete remote[id];toast('Your companion left the realm.');}});
+socket.on('roster',ps=>{document.querySelector('#players').textContent=ps.length===2?'Two explorers connected':'Waiting for your companion…';});
+socket.on('crystal-found',id=>{found.add(id);const s=shards.find(x=>x.userData.sid===id);if(s)s.visible=false;updateProgress();toast('Star-shard recovered ✦');if(found.size===5)toast('THE BEACON AWAKENS — TOGETHER!');});
+function updateProgress(){document.querySelector('#progress').textContent='Star-shards found: '+found.size+' / 5';}
+function mat(color,rough=.8,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});}
+function tree(x,z,scale=1){const g=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*scale,.3*scale,2.2*scale,7),mat('#493a32'));trunk.position.y=1.1*scale;g.add(trunk);for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.ConeGeometry((1.2-i*.18)*scale,2.4*scale,7),mat(i===0?'#183d3a':'#24534b'));crown.position.set(0,(2.7+i*.55)*scale,0);g.add(crown);}g.position.set(x,0,z);scene.add(g);}
+function makeHero(color){const g=new THREE.Group();const cloth=mat(color,.65),dark=mat('#202735'),skin=mat('#c99c7a');const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,5,10),cloth);torso.position.y=1.35;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),skin);head.position.y=2.18;g.add(head);const cape=new THREE.Mesh(new THREE.ConeGeometry(.55,1.35,8),dark);cape.position.set(0,.95,-.28);cape.rotation.x=-.18;g.add(cape);for(let x of [-.22,.22]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.7,8),dark);leg.position.set(x,.45,0);g.add(leg);}const glow=new THREE.PointLight(color,1.5,4);glow.position.y=2.4;g.add(glow);return g;}
+function makeRemote(p){if(!scene)return;let g=makeHero(p.color||'#d5a6ff');g.position.set(p.x,0,p.z);scene.add(g);remote[p.id]=g;}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color('#8ca9bd');scene.fog=new THREE.FogExp2('#9eb7c4',.009);
+ camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,400);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight('#d9edff','#263c35',2));const sun=new THREE.DirectionalLight('#fff0d5',3.2);sun.position.set(-35,60,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-80;sun.shadow.camera.right=80;sun.shadow.camera.top=80;sun.shadow.camera.bottom=-80;scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220,60,60),mat('#536c5b'));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ // layered cliffs and ridgelines
+ for(let i=0;i<16;i++){let a=i/16*Math.PI*2,r=65+Math.sin(i*4)*8,h=13+(i%4)*5;let m=new THREE.Mesh(new THREE.ConeGeometry(14,h,7),mat(i%2?'#536b70':'#647a7a'));m.position.set(Math.cos(a)*r,h*.42-3,Math.sin(a)*r);m.rotation.z=.12;scene.add(m);}
+ for(let i=0;i<75;i++){let x=(Math.random()-.5)*160,z=(Math.random()-.5)*160;if(Math.hypot(x,z)>17)tree(x,z,.65+Math.random()*.75);}
+ // ancient stone gateway
+ const stone=mat('#6f7d83'),gold=mat('#c9a66a',.3,.65);for(let x of [-3,3]){let p=new THREE.Mesh(new THREE.BoxGeometry(.9,7,1.1),stone);p.position.set(x,3.5,-23);scene.add(p);}let lintel=new THREE.Mesh(new THREE.BoxGeometry(7,1,1.2),stone);lintel.position.set(0,7,-23);scene.add(lintel);let ring=new THREE.Mesh(new THREE.TorusGeometry(2.25,.12,12,64),gold);ring.position.set(0,3.3,-23);scene.add(ring);
+ const portalLight=new THREE.PointLight('#7bdfff',18,28);portalLight.position.set(0,3,-23);scene.add(portalLight);
+ // broken pillars, boulders and glowing crystals
+ for(let i=0;i<24;i++){let a=Math.random()*Math.PI*2,r=13+Math.random()*40,x=Math.cos(a)*r,z=Math.sin(a)*r;let b=new THREE.Mesh(new THREE.DodecahedronGeometry(1+Math.random()*2,0),mat('#56666b'));b.position.set(x,.6,z);b.rotation.set(Math.random(),Math.random(),Math.random());scene.add(b);}
+ const positions=[[-13,-12],[14,-15],[-24,15],[24,18],[0,34]];
+ positions.forEach((p,i)=>{let g=new THREE.Group();let crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.85,0),new THREE.MeshStandardMaterial({color:'#9ceaff',emissive:'#1b8bc2',emissiveIntensity:2,metalness:.25,roughness:.2}));crystal.position.y=1.5;g.add(crystal);let pl=new THREE.PointLight('#69dfff',3,9);pl.position.y=1.5;g.add(pl);g.position.set(p[0],0,p[1]);g.userData.sid='shard-'+i;scene.add(g);shards.push(g);});
+ me=makeHero('#55bfe9');me.position.set(-4,0,5);scene.add(me);clock=new THREE.Clock();window.addEventListener('resize',resize);animate();
+}
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+function animate(){requestAnimationFrame(animate);if(!joined||!me)return;let dt=Math.min(clock.getDelta(),.04),speed=10;let forward=move.y+(keys.w?-1:0)+(keys.s?1:0),side=move.x+(keys.a?-1:0)+(keys.d?1:0);let len=Math.hypot(forward,side);if(len>1){forward/=len;side/=len;}me.position.x+=side*speed*dt;me.position.z+=forward*speed*dt;if(len>.05){yaw=Math.atan2(side,forward);me.rotation.y=yaw;}jumpV-=22*dt;me.position.y=Math.max(0,me.position.y+jumpV*dt);if(me.position.y===0)jumpV=0;camera.position.lerp(new THREE.Vector3(me.position.x+0,me.position.y+7,me.position.z+13),.08);camera.lookAt(me.position.x,me.position.y+1,me.position.z-2);shards.forEach(s=>{if(s.visible){s.rotation.y+=dt*.7;s.children[0].position.y=1.5+Math.sin(performance.now()*.002+s.position.x)*.22;}});nearShard=shards.find(s=>s.visible&&s.position.distanceTo(me.position)<3.5)||null;renderer.render(scene,camera);if(Math.floor(performance.now()/100)<1){}if(Math.random()<.025)socket.emit('move',{x:me.position.x,z:me.position.z,yaw});}
+document.querySelector('#jump').onclick=()=>{if(me&&me.position.y<=.05)jumpV=9;};
+document.querySelector('#interact').onclick=()=>{if(nearShard){socket.emit('crystal',nearShard.userData.sid);}else toast('Move close to a glowing star-shard.');};
+const joy=document.querySelector('#joy'),nub=document.querySelector('#nub');let active=false;function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=38,l=Math.hypot(dx,dy);if(l>max){dx=dx/l*max;dy=dy/l*max;}nub.style.transform=`translate(${dx}px,${dy}px)`;move={x:dx/max,y:dy/max};}
+joy.addEventListener('pointerdown',e=>{active=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(active)joyMove(e)});function joyEnd(){active=false;move={x:0,y:0};nub.style.transform=''}joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+window.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+</script></body></html>
